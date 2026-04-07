@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSONPath – Open Trivia DB</title>
+  <link rel="stylesheet" href="./styles/styles.css">
+  
+<script src="https://cdn.jsdelivr.net/npm/jsonpath-plus-browser@5.0.6/dist/index-browser-umd.min.js"></script>
+</head>
+<body>
+
+  <h1>🧠 JSONPath – Open Trivia API</h1>
+  <p class="intro">
+    Escribe la expresión JSONPath en cada textarea. El resultado se actualiza en tiempo real.<br>
+    Los datos están en <code>data.json</code> (misma carpeta) y accesibles desde la variable <strong>datosJSON</strong>.
+  </p>
+
+  <div class="schema-box">
+    <strong>📐 Estructura del JSON:</strong>
+    <pre>{
+  "response_code": 0,
+  "results": [
+    {
+      "type": "multiple" | "boolean",
+      "difficulty": "easy" | "medium" | "hard",
+      "category": "Science: Computers",
+      "question": "¿...?",
+      "correct_answer": "...",
+      "incorrect_answers": ["...", "...", "..."]
+    }, ...
+  ]
+}</pre>
+  </div>
+
+  <div class="ejercicio">
+    <div class="ej-header">
+      <span class="ej-num">00</span>
+      <h3>Prueba aquí tu expresión JSONPath </h3>
+    </div>
+    <textarea id="ej1" placeholder="Escribe aquí tu expresión JSONPath..."></textarea>
+    <div class="resultado" id="res1"></div>
+  </div>
+
+
+  <script>
+    let datosJSON = null;
+
+    // ── Carga local desde data.json ──────────────────────────────
+    fetch('data.json')
+      .then(r => {
+        if (!r.ok) throw new Error('No se pudo leer data.json (HTTP ' + r.status + ')');
+        return r.json();
+      })
+      .then(datos => {
+        datosJSON = datos;
+        console.log('✅ data.json cargado', datosJSON);
+         actualizarEjercicio(1);
+      })
+      .catch(err => {
+       
+          const r = document.getElementById('res' + 1);
+          r.textContent = '❌ ' + err.message + '\n\n¿Estás usando un servidor local? (Live Server, http-server…)';
+          r.className = 'resultado error show';
+        
+      });
+
+    // ── Evaluador JSONPath ────────────────────────────────────────
+    function actualizarEjercicio(num) {
+      const textarea  = document.getElementById('ej'  + num);
+      const resultado = document.getElementById('res' + num);
+      const expr = textarea.value.trim();
+
+      resultado.classList.remove('ok', 'error');
+
+      if (!datosJSON) {
+        resultado.textContent = '⏳ Cargando data.json…';
+        resultado.classList.add('show');
+        return;
+      }
+
+      if (expr === '') {
+        resultado.textContent = '💡 Escribe tu expresión JSONPath';
+        resultado.classList.add('show');
+        return;
+      }
+
+      try {
+        
+        const res = JSONPath.JSONPath({ path: expr, json: datosJSON });
+
+        if (!res || res.length === 0) {
+          resultado.textContent = '⚠️ La expresión no devolvió resultados. Revisa la ruta.';
+          resultado.classList.add('show', 'error');
+          return;
+        }
+
+        resultado.textContent = JSON.stringify(res, null, 2);
+        resultado.classList.add('show', 'ok');
+      } catch (e) {
+        resultado.textContent = '❌ Error en la expresión JSONPath:\n' + e.message;
+        resultado.classList.add('show', 'error');
+      }
+    }
+
+    // ── Listeners en tiempo real ──────────────────────────────────
+    for (let i = 1; i <= 10; i++) {
+      document.getElementById('ej' + i).addEventListener('input', () => actualizarEjercicio(i));
+    }
+  </script>
+
+</body>
+</html>
